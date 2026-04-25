@@ -47,6 +47,20 @@ class CalDAVClient:
         if resp.status_code == 404:
             resp = self._request("MKCALENDAR", path)
             if resp.status_code in (201, 204, 200):
+                # Set correct displayname after creation
+                proppatch = f'''<?xml version="1.0" encoding="utf-8"?>
+<propertyupdate xmlns="DAV:">
+  <set>
+    <prop>
+      <displayname>{name}</displayname>
+    </prop>
+  </set>
+</propertyupdate>'''
+                self._request(
+                    "PROPPATCH", path,
+                    headers={"Content-Type": "text/xml"},
+                    data=proppatch.encode('utf-8')
+                )
                 print(f"Created collection: {path}")
                 return True
             else:
@@ -54,8 +68,8 @@ class CalDAVClient:
                 return False
         return True
 
-    def add_event(self, summary, start=None, end=None, description="", location="", calendar="calendar"):
-        """Add a calendar event."""
+    def add_event(self, summary, start=None, end=None, description="", location="", calendar="Calendar"):
+        """Add a calendar event. Default collection is 'Calendar' for iPhone Calendar app."""
         self.ensure_collection(calendar)
         uid = f"evt-{uuid.uuid4().hex[:12]}"
         now = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
@@ -94,8 +108,8 @@ END:VCALENDAR"""
             print(f"Failed to create event: {resp.status_code} {resp.text[:200]}")
             return None
 
-    def add_task(self, summary, due=None, description="", priority=0, task_list="tasks"):
-        """Add a todo/task."""
+    def add_task(self, summary, due=None, description="", priority=0, task_list="提醒事项"):
+        """Add a todo/task. Default collection is '提醒事项'."""
         self.ensure_collection(task_list)
         uid = f"tsk-{uuid.uuid4().hex[:12]}"
         now = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
@@ -140,7 +154,49 @@ END:VCALENDAR"""
             print(f"Failed to delete {uid}: {resp.status_code}")
             return False
 
-    def list_items(self, collection="calendar"):
+    def list_collections(self):
+        """List all collections (calendars/task lists) for the user."""
+        resp = self._request(
+            "PROPFIND", f"{self.user}/",
+            headers={"Depth": "1", "Content-Type": "text/xml"},
+            data=b'<?xml version="1.0"?><propfind xmlns="DAV:"><prop><displayname/><resourcetype/></prop></propfind>'
+        )
+        if resp.status_code != 207:
+            print(f"Failed to list collections: {resp.status_code}")
+            return []
+        import re
+        collections = []
+        seen_names = set()
+        # Parse each response block
+        responses = re.findall(r'<response>(.*?)</response>', resp.text, re.DOTALL)
+        for response in responses:
+            href_match = re.search(r'<href>([^<]+)</href>', response)
+            displayname_match = re.search(r'<displayname>([^<]*)</displayname>', response)
+            if href_match and displayname_match:
+                href = href_match.group(1)
+                displayname = displayname_match.group(1)
+                # Skip the user principal itself (no displayname or empty)
+                if not displayname:
+                    continue
+                # Skip non-calendar collections
+                if '<C:calendar' not in response and '<C:task' not in response:
+                    if 'calendar' not in response.lower():
+                        continue
+                # Deduplicate by displayname — prefer UUID paths over Chinese paths
+                # because iPhone creates collections with UUID paths
+                if displayname in seen_names:
+                    # Already have this name, check if current is UUID path (prefer it)
+                    existing = next((c for c in collections if c['name'] == displayname), None)
+                    if existing:
+                        # If current href is UUID path and existing is not, replace
+                        if re.search(r'[A-F0-9-]{36}', href) and not re.search(r'[A-F0-9-]{36}', existing['href']):
+                            existing['href'] = href
+                    continue
+                seen_names.add(displayname)
+                collections.append({"href": href, "name": displayname})
+        return collections
+
+    def list_items(self, collection="Calendar"):
         """List items in a collection."""
         resp = self._request(
             "PROPFIND", f"{self.user}/{collection}/",
@@ -167,14 +223,14 @@ def main():
     p_event.add_argument("--start", default=None, help="Start time, e.g., 20260425T150000")
     p_event.add_argument("--end", default=None, help="End time")
     p_event.add_argument("--desc", default="", help="Description")
-    p_event.add_argument("--calendar", default="calendar", help="Calendar name")
+    p_event.add_argument("--calendar", default="Calendar", help="Calendar collection name (default: Calendar)")
 
     p_task = sub.add_parser("task", help="Add a todo task")
     p_task.add_argument("summary")
     p_task.add_argument("--due", default=None, help="Due time, e.g., 20260425T180000")
     p_task.add_argument("--desc", default="", help="Description")
     p_task.add_argument("--priority", type=int, default=0, help="Priority 0-9")
-    p_task.add_argument("--list", default="tasks", dest="task_list", help="Task list name")
+    p_task.add_argument("--list", default="提醒事项", dest="task_list", help="Task list collection name (default: 提醒事项)")
 
     p_del = sub.add_parser("delete", help="Delete an item")
     p_del.add_argument("uid")
