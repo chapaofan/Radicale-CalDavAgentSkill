@@ -13,7 +13,7 @@ type = multifilesystem
 filesystem_folder = /data/collections
 
 [web]
-type = internal
+type = none
 
 [logging]
 level = info

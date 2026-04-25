@@ -8,11 +8,8 @@ services:
     ports:
       - "5232:5232"
     volumes:
-      - radicale_data:/var/lib/radicale
+      - ./data:/data
       - ./config:/etc/radicale/config
-      - ./apikeys:/etc/radicale/apikeys
+      - ./apikeys:/apikeys
     environment:
       - TZ=Asia/Shanghai
-
-volumes:
-  radicale_data:
