@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  radicale:
+    build: .
+    container_name: radicale
+    restart: unless-stopped
+    ports:
+      - "5232:5232"
+    volumes:
+      - radicale_data:/var/lib/radicale
+      - ./config:/etc/radicale/config
+      - ./apikeys:/etc/radicale/apikeys
+    environment:
+      - TZ=Asia/Shanghai
+
+volumes:
+  radicale_data:

@@ -1,0 +1,19 @@
+[server]
+hosts = 127.0.0.1:5232
+
+[auth]
+type = radicale_auth_apikey
+apikey_filename = /apikeys
+
+[rights]
+type = owner_only
+
+[storage]
+type = multifilesystem
+filesystem_folder = /data/collections
+
+[web]
+type = internal
+
+[logging]
+level = info
