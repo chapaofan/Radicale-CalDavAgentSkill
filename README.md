@@ -2,15 +2,13 @@
 
 ## 项目介绍
 
-Radicale-CalDavAgentSkill 是基于 [Radicale](https://github.com/Kozea/Radicale) 的 CalDAV/CardDAV 服务器的增强版本。Radicale 是一个轻量级的开源 CalDAV/CardDAV 服务器，用于存储和管理日历和联系人数据。
-
-在这个项目中，我们添加了自定义的认证方法（API Key 认证）和集成了 Hermes 和 OpenClaw 的技能模块，以扩展服务器的功能和自动化能力。
+Radicale-CalDavAgentSkill 是基于 [Radicale](https://github.com/Kozea/Radicale) 的 CalDAV/CardDAV 服务器项目。我们编写了一个自定义的认证插件（API Key 认证）和技能模块，用于支持 Agent 调用和自动化交互。Radicale 是一个轻量级的开源 CalDAV/CardDAV 服务器，用于存储和管理日历和联系人数据。
 
 ## 主要功能
 
 - **CalDAV/CardDAV 支持**：标准的日历和联系人数据存储和管理。
-- **API Key 认证**：通过 API Key 进行安全的用户认证。
-- **技能集成**：集成 Hermes 和 OpenClaw 技能，用于自动化任务和智能交互。
+- **自定义认证插件**：API Key 认证插件，用于安全的用户认证。
+- **技能模块**：包含用于 Agent 调用的技能脚本，如 CalDAV 客户端。
 - **多文件系统存储**：使用多文件系统存储类型，支持高效的数据组织。
 - **Docker 支持**：提供 Docker 和 Docker Compose 配置，便于部署。
 
@@ -32,7 +30,7 @@ Radicale-CalDavAgentSkill 是基于 [Radicale](https://github.com/Kozea/Radicale
 2. **配置 API Keys**：
    编辑 `apikeys` 文件，添加您的 API Key。例如：
    ```
-   user1:your-api-key-here
+   apikey = username
    ```
 
 3. **启动服务**：
@@ -59,8 +57,8 @@ docker-compose down
 
 ## 使用说明
 
-- **认证**：客户端需要使用 API Key 进行认证。
-- **技能模块**：`skill/` 目录包含技能脚本，如 `caldav_client.py`，用于与 CalDAV 服务器交互。
+- **认证**：客户端需要使用 API Key 进行认证，格式为 `apikey = username`。
+- **技能模块**：`skill/` 目录包含技能脚本，如 `caldav_client.py`，用于支持 Agent 调用和与 CalDAV 服务器的交互。
 - **数据存储**：数据存储在 `data/` 目录中。
 
 ## 贡献
@@ -74,4 +72,4 @@ docker-compose down
 ## 致谢
 
 - 感谢 [Kozea/Radicale](https://github.com/Kozea/Radicale) 项目提供基础代码。
-- 集成 Hermes 和 OpenClaw 技能以增强功能。
+- 编写了自定义认证插件和技能模块，用于支持 Agent 调用。
